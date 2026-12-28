@@ -1,2 +1,58 @@
-# WeRead-Five-Year-Report
-Five year report based on the WeRead skill.
+﻿# 微信读书五年报告
+
+基于 [微信读书官方 Skill（Tencent/WeChatReading）](https://github.com/Tencent/WeChatReading) 的五年阅读报告生成器。服务按 Skill 1.0.7 的协议调用微信读书官方 Gateway，查询连续五个自然年的阅读统计，生成可以单独打开、保存和分享的 HTML。
+
+## 1. 安装 Node.js
+
+Node.js 是运行这个报告生成器的软件。前往 [Node.js 官方下载页](https://nodejs.org/zh-cn/download)，选择标有 **LTS** 的版本，下载并运行适合你系统的安装包。Windows 选择 `.msi`，macOS 选择 `.pkg`，安装时保留默认选项。
+
+安装后，Windows 从开始菜单打开 PowerShell，macOS 打开「终端」。输入以下命令并回车，看到版本号就说明安装成功。如果提示找不到 `node`，关闭终端后重新打开再试。
+
+```sh
+node -v
+```
+
+最低支持 Node.js 18.18。装好 Node.js 即可运行，无需执行 `npm install`。生成报告时需要联网访问微信读书。
+
+## 2. 获取微信读书 Key
+
+打开 [微信读书官方授权页](https://weread.qq.com/r/weread-skills)，按页面提示获取并复制自己的 Key。
+
+## 3. 生成并下载报告
+
+运行以下命令，保持终端窗口打开。
+
+```sh
+node server.mjs
+```
+
+1. 在浏览器打开 <http://127.0.0.1:8787>，粘贴 Key，点击「生成并下载 HTML」。结束年份留空会使用北京时间的当前年份。填入 2026 会生成 2022—2026 年报告。
+2. 在浏览器的下载列表中找到 HTML 文件，双击即可阅读。
+
+如果此前运行过旧版，在旧终端按 Ctrl+C 停止服务，进入最新版文件夹重新启动，再刷新浏览器。新版生成页和下载文件名会显示版本号，报告首页有五年总结、划线选辑和新年寄语的直达链接。
+
+## 修改新年寄语
+
+打开下载的报告，翻到「新年寄语」，点「编辑寄语」。正文和署名或出处都可以修改。「应用修改」更新当前页面，「另存修改版 HTML」会下载一份带有新寄语的报告。编辑和另存均在浏览器本地完成，无需联网。
+
+## HTTP 接口（可选）
+
+通过浏览器生成报告时，可以跳过本节。
+
+`POST /api/report` 接收 JSON，必填字段 `key`，可选字段 `endYear` 为整数。成功时返回可下载的 `text/html`。错误时返回 JSON，包含 `error` 字段。服务默认只监听本机回环地址。Key 放在请求体并只在本次调用中使用，不写入日志、模板或生成的报告。
+
+PowerShell 示例，假设已将自己的 Key 放进 `WEREAD_API_KEY` 环境变量。
+
+```powershell
+$body = @{ key = $env:WEREAD_API_KEY; endYear = 2026 } | ConvertTo-Json
+Invoke-WebRequest -Uri 'http://127.0.0.1:8787/api/report' -Method Post `
+  -ContentType 'application/json' -Body $body -OutFile 'my-reading-report.html'
+```
+
+## 报告内容
+
+- 五年总览、逐年关键词与题材演化、五年关键词、阅读人格与阅读节奏、60 个月的交互折扇、逐日阅读日历、书榜与题材偏好、个人划线对读和新年寄语。
+- 当前年份截至生成当天，历史年份按自然年统计。读完与笔记按各年相加。笔记是平台的综合统计，包含划线、书签与想法。
+- 书榜仅累计接口返回的条目，年度榜缺失时用有记录月份的可用月榜补充。题材仅累计各年接口返回的分类。日历仅在微信读书提供逐日记录时展示。
+- 划线从各年的时长榜前四条及笔记本首页划线较多的 12 本书中抽样。年度榜缺失时，使用可见月榜的电子书补充候选。选辑每年最多展示一条完整原文，样本不足的年份留空。关键词和阅读人格按题材与书榜规则归纳，划线主题按文本匹配。
+- `report.html` 是通用模板，`server.mjs` 将实时数据填入模板。报告无第三方脚本、外链字体或图片依赖。
